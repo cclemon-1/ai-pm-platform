@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Project Copilot - Enterprise Web Application</title>
+  <!-- Google Fonts: Georgia/Lora for display serif, Playfair Display for eyebrows, Inter for body -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@0,600..900;1,600..900&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Georgia', 'Lora', 'serif'],
+            eyebrow: ['Playfair Display', 'Inter', 'sans-serif'],
+            sans: ['Inter', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cream: { DEFAULT: '#F8F8F5', dark: '#F0F0EB' },
+            surface: { DEFAULT: '#FFFFFF', border: '#E5E7EB' },
+            forest: {
+              DEFAULT: '#1E5641',
+              hover: '#164332',
+              light: '#EAF3EF',
+              border: '#A8D5C3'
+            },
+            sage: {
+              DEFAULT: '#A3C1B0',
+              light: '#E6EFEA',
+              border: '#8EB2A0'
+            },
+            apricot: {
+              DEFAULT: '#FCEBD9',
+              border: '#F9D4B0',
+              text: '#8F4D0E'
+            },
+            charcoal: { DEFAULT: '#1A1A1A' },
+            warmgray: { DEFAULT: '#6B7280', light: '#9CA3AF' }
+          },
+          borderRadius: { 'card': '12px' }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F8F8F5; color: #1A1A1A; font-family: 'Inter', sans-serif; font-size: 15px; }
+    h1, h2, h3, h4, .font-serif-title { font-family: 'Georgia', 'Lora', serif; color: #1A1A1A; }
+    .eyebrow-tag {
+      font-family: 'Playfair Display', 'Inter', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+    .surface-card {
+      background-color: #FFFFFF;
+      border-radius: 12px;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease-in-out;
+    }
+    .surface-card:hover {
+      box-shadow: 0 6px 20px -4px rgba(30, 86, 65, 0.1);
+    }
+    .btn-forest {
+      background-color: #1E5641;
+      color: #FFFFFF;
+      font-weight: 600;
+      border-radius: 12px;
+      transition: all 0.15s ease-in-out;
+    }
+    .btn-forest:hover { background-color: #164332; }
+    .btn-sage-outline {
+      border: 2px solid #A3C1B0;
+      color: #1E5641;
+      font-weight: 600;
+      border-radius: 12px;
+      background-color: transparent;
+      transition: all 0.15s ease-in-out;
+    }
+    .btn-sage-outline:hover { background-color: #E6EFEA; }
+    .badge-apricot {
+      background-color: #FCEBD9;
+      color: #8F4D0E;
+      border: 1px solid #F9D4B0;
+      font-family: 'Playfair Display', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+    .badge-sage {
+      background-color: #E6EFEA;
+      color: #1E5641;
+      border: 1px solid #A3C1B0;
+      font-family: 'Playfair Display', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+    .diff-del { background-color: #FEE2E2; color: #991B1B; text-decoration: line-through; padding: 2px 6px; border-radius: 4px; }
+    .diff-add { background-color: #DCFCE7; color: #166534; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+    .pulse-green { box-shadow: 0 0 0 0 rgba(30, 86, 65, 0.4); animation: pulseGreen 2s infinite; }
+    @keyframes pulseGreen { 0% { box-shadow: 0 0 0 0 rgba(30, 86, 65, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(30, 86, 65, 0); } 100% { box-shadow: 0 0 0 0 rgba(30, 86, 65, 0); } }
+    .context-menu-item { padding: 8px 12px; cursor: pointer; display: flex; items-center; transition: background 0.1s; }
+    .context-menu-item:hover { background-color: #E6EFEA; color: #1E5641; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8F8F5] text-[#1A1A1A]" onclick="hideContextMenu()">
+  
+  <!-- TOAST BANNER -->
+  <div id="toast-banner" class="hidden fixed bottom-6 right-6 z-50 flex items-center space-x-3 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl transition-all">
+    <span class="w-2.5 h-2.5 rounded-full bg-[#A3C1B0]"></span>
+    <span class="text-sm font-medium" id="toast-text">Notification message</span>
+  </div>
+
+  <!-- FLOATING CUSTOM RIGHT-CLICK CONTEXT MENU -->
+  <div id="custom-context-menu" class="hidden fixed z-50 bg-white rounded-xl shadow-2xl border border-[#E5E7EB] py-1.5 text-sm font-semibold text-[#1A1A1A] w-48">
+    <div onclick="executeContextMenuEdit()" class="context-menu-item border-b border-[#E5E7EB]">
+      <svg class="w-4 h-4 mr-2 text-[#1E5641]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+      </svg>
+      Edit Item
+    </div>
+    <div onclick="executeContextMenuDelete()" class="context-menu-item text-red-600 hover:bg-red-50 hover:text-red-700">
+      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+      Delete Item
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PAGE 1: AUTHENTICATION & PROJECT HUB (LANDING VIEW) -->
+  <!-- ========================================================================= -->
+  <div id="page-landing" class="min-h-screen flex flex-col justify-between">
+    
+    <!-- Top Brand Header Bar & User Auth State -->
+    <header class="max-w-7xl w-full mx-auto px-6 py-6 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-11 h-11 rounded-xl bg-[#1E5641] text-white flex items-center justify-center font-bold text-2xl shadow-sm">
+          ⚡
+        </div>
+        <div>
+          <span class="eyebrow-tag text-[10px] text-[#1E5641] block">Enterprise RAG Suite</span>
+          <h1 class="text-xl font-bold text-[#1A1A1A] font-serif-title">AI Project Copilot</h1>
+        </div>
+      </div>
+
+      <!-- Header Authentication State -->
+      <div id="auth-header-container" class="flex items-center space-x-4">
+        <!-- Rendered via JS -->
+      </div>
+    </header>
+
+    <!-- Main Hero Area -->
+    <main class="max-w-4xl w-full mx-auto px-6 py-10 text-center flex-1 flex flex-col justify-center">
+      <span class="eyebrow-tag text-sm text-[#1E5641] mb-3 block">AI-Powered Project Orchestration</span>
+      
+      <h1 class="text-5xl sm:text-6xl font-bold text-[#1A1A1A] font-serif-title tracking-tight mb-5">
+        AI Project Copilot
+      </h1>
+      
+      <p class="text-lg text-[#6B7280] font-sans max-w-2xl mx-auto mb-10 leading-relaxed">
+        Connect raw project documents, automate deadline alerts, schedule meeting syncs, and review AI-proposed diffs with zero modulo-bias 7-character PIN security.
+      </p>
+
+      <!-- Hero Actions: Create Project & Enter PIN Number -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto w-full mb-10">
+        <button onclick="handleCreateProjectBtnClick()" class="w-full sm:w-auto px-7 py-4 btn-forest text-base font-semibold shadow-md flex items-center justify-center">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Create Project
+        </button>
+
+        <button onclick="handleEnterPinBtnClick()" class="w-full sm:w-auto px-7 py-4 btn-sage-outline text-base font-semibold flex items-center justify-center">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 0121 9z" />
+          </svg>
+          Enter Project PIN
+        </button>
+      </div>
+
+      <!-- MAIN DASHBOARD ACCESS CONTROL CONTAINER -->
+      <div id="dashboard-access-container" class="hidden text-left w-full">
+        <div class="border-b border-[#E5E7EB] w-full my-6"></div>
+
+        <div class="flex items-center justify-between mb-6">
+          <span class="eyebrow-tag text-sm text-[#1E5641]">MY DASHBOARD</span>
+          <span class="text-sm font-semibold text-[#6B7280]" id="dashboard-count">0 Active Workspaces</span>
+        </div>
+
+        <!-- Clean Slate Empty State Canvas -->
+        <div id="dashboard-empty-state" class="surface-card p-14 text-center border border-dashed border-[#A3C1B0]/60">
+          <div class="w-14 h-14 rounded-full bg-[#E6EFEA] text-[#1E5641] mx-auto flex items-center justify-center mb-4 text-2xl font-bold">
+            📁
+          </div>
+          <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title mb-2">No Active Projects Yet</h3>
+          <p class="text-sm text-[#6B7280] max-w-md mx-auto mb-6">
+            Create a new project or enter a 7-character PIN above to connect your workspace and get started.
+          </p>
+          <button onclick="handleCreateProjectBtnClick()" class="px-6 py-3 btn-forest text-sm font-bold shadow-sm inline-flex items-center">
+            + Create Your First Project
+          </button>
+        </div>
+
+        <!-- Populated Grid State -->
+        <div id="dashboard-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+          <!-- Dynamically populated via JS -->
+        </div>
+      </div>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-[#6B7280] border-t border-[#E5E7EB]">
+      AI Project Copilot &copy; 2026. Built with Next.js, Prisma pgvector & Tailwind CSS.
+    </footer>
+  </div>
+
+
+  <!-- ========================================================================= -->
+  <!-- PAGE 2: INDIVIDUAL PROJECT WORKSPACE -->
+  <!-- ========================================================================= -->
+  <div id="page-workspace" class="min-h-screen flex flex-col hidden">
+    
+    <!-- Top Workspace Navigation Header -->
+    <header class="bg-white border-b border-[#E5E7EB] sticky top-0 z-30 px-6 py-4">
+      <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+          <button onclick="navigateToPage('landing')" class="p-2.5 rounded-xl bg-[#E6EFEA] hover:bg-[#A3C1B0]/40 text-[#1E5641] transition-colors flex items-center justify-center shadow-sm" title="Go to Dashboard / Home">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+          </button>
+          
+          <span class="text-[#E5E7EB]">|</span>
+
+          <div class="flex items-center space-x-3">
+            <h2 class="text-xl font-bold text-[#1A1A1A] font-serif-title" id="ws-header-title">
+              Project Title
+            </h2>
+            <span class="badge-apricot px-3 py-1 rounded-full text-xs" id="ws-header-pin">
+              PIN: ------
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-3">
+          <span class="badge-sage px-3.5 py-1 rounded-full text-xs" id="ws-header-owner">
+            Owner: User
+          </span>
+          <span class="text-xs text-[#6B7280] font-mono">Timezone: Asia/Singapore</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Body -->
+    <main class="max-w-7xl w-full mx-auto px-6 py-6 space-y-6 flex-1">
+      
+      <!-- 1. WORKSPACE HEADER & INPUT BAR -->
+      <div class="surface-card p-4 shadow-sm border border-[#E5E7EB] bg-white">
+        <div class="flex items-center justify-between mb-2">
+          <span class="eyebrow-tag text-sm font-bold text-[#1E5641] tracking-widest flex items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#1E5641] pulse-green mr-2"></span>
+            INPUT
+          </span>
+        </div>
+
+        <div class="flex items-center space-x-3">
+          <button onclick="openModal('modal-file-attachment')" class="p-3.5 rounded-xl bg-[#E6EFEA] hover:bg-[#A3C1B0]/40 text-[#1E5641] border border-[#A3C1B0] transition-colors shrink-0" title="Attach Document (.pdf, .docx, .xlsx, .pptx)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+
+          <input
+            type="text"
+            id="ws-ingest-input"
+            placeholder="Enter Text Here (e.g. 'meeting on 23July 3pm' or 'Janice need to submit ABC Market Research by 27 Jul')..."
+            onkeydown="if(event.key==='Enter') executeIngestPayload()"
+            class="flex-1 px-4 py-3.5 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm text-[#1A1A1A] font-medium focus:outline-none focus:ring-2 focus:ring-[#1E5641]"
+          />
+
+          <button onclick="executeIngestPayload()" class="px-6 py-3.5 btn-forest text-sm font-bold shadow-sm shrink-0 flex items-center capitalize">
+            <span>sent input</span>
+            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. TOP OPERATIONS GRID (SPLIT-SCREEN 2 COLUMNS) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left Column — Review & Accept Changes / Archived (Diff Modal) (6 cols) -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="surface-card p-6 border-2 border-[#F9D4B0]">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title">Review & Accept Changes</h3>
+              </div>
+
+              <div class="flex bg-slate-100 p-1 rounded-xl space-x-1">
+                <button onclick="switchDiffTab('PENDING')" id="tab-diff-PENDING" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-[#1E5641] text-white">
+                  Review & Changes (<span id="diff-pending-count">0</span>)
+                </button>
+                <button onclick="switchDiffTab('ARCHIVED')" id="tab-diff-ARCHIVED" class="px-3.5 py-1.5 text-xs font-bold rounded-lg text-[#6B7280]">
+                  Archived (<span id="diff-archived-count">0</span>)
+                </button>
+              </div>
+            </div>
+
+            <div id="diff-cards-container" class="space-y-4">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column — Deadlines (Member Task Grid) (6 cols) -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="surface-card p-6 border border-[#E5E7EB]">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title">Deadlines</h3>
+              </div>
+
+              <button onclick="toggleGlobalTaskCollapse()" class="p-1.5 rounded-lg border border-[#E5E7EB] hover:bg-slate-100 text-xs font-bold text-[#6B7280]">
+                <span id="collapse-toggle-icon">▼ Toggle All</span>
+              </button>
+            </div>
+
+            <div id="member-tasks-container" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+
+            <div class="pt-4 border-t border-[#E5E7EB] flex items-center justify-between text-sm">
+              <button onclick="openModal('modal-add-member')" class="text-[#1E5641] font-bold hover:underline">
+                + Add Member (Gmail API Link)
+              </button>
+              <span class="text-xs text-[#6B7280] italic">Right-click any row/member to Edit or Delete</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. MIDDLE TIER: 3-COLUMN DYNAMIC LIST CARDS -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        
+        <!-- Upcoming Meetings -->
+        <div class="surface-card p-6 border border-[#E5E7EB] flex flex-col justify-between" id="card-upcoming-meetings">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="badge-sage px-2.5 py-0.5 rounded-full text-[9px]">Google Calendar Synced</span>
+              <button onclick="openSectionEditModal('upcoming-meetings')" class="p-1 text-[#6B7280] hover:text-[#1E5641] rounded hover:bg-[#E6EFEA] transition-colors" title="Section Options">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+              </button>
+            </div>
+            <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title mb-3">Upcoming Meetings</h3>
+
+            <div id="meetings-list-container" class="space-y-3 max-h-60 overflow-y-auto">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-sans">
+            <button onclick="openAddMeetingModal()" class="text-[#1E5641] font-bold hover:underline">+ Add Meeting</button>
+            <button onclick="showToast('Synced all meetings to Google Calendar!')" class="text-[#6B7280] font-medium hover:underline">Sync Calendar</button>
+          </div>
+        </div>
+
+        <!-- Meeting Summary -->
+        <div class="surface-card p-6 border border-[#E5E7EB] flex flex-col justify-between" id="card-meeting-summary">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="badge-apricot px-2.5 py-0.5 rounded-full text-[9px]">AI Summary</span>
+              <button onclick="openSectionEditModal('meeting-summary')" class="p-1 text-[#6B7280] hover:text-[#1E5641] rounded hover:bg-[#E6EFEA] transition-colors" title="Section Options">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+              </button>
+            </div>
+            <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title mb-3">Meeting Summary</h3>
+
+            <div id="summaries-list-container" class="space-y-3 max-h-60 overflow-y-auto">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#E5E7EB] text-xs text-[#6B7280] flex justify-between items-center">
+            <button onclick="openAddSummaryModal()" class="text-[#1E5641] font-bold hover:underline">+ Add Summary</button>
+            <button onclick="showToast('Expanded meeting notes summary.')" class="text-[#6B7280] font-medium hover:underline">View Notes</button>
+          </div>
+        </div>
+
+        <!-- Upcoming Tasks Pool -->
+        <div class="surface-card p-6 border border-[#E5E7EB] flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title">Upcoming Tasks Pool</h3>
+            </div>
+
+            <div class="overflow-x-auto max-h-60 overflow-y-auto">
+              <table class="w-full text-left text-xs font-sans">
+                <thead class="bg-[#F8F8F5] text-[#6B7280] eyebrow-tag text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-2.5 px-2 w-6">Done</th>
+                    <th class="py-2.5 px-2">Task</th>
+                    <th class="py-2.5 px-2">Details</th>
+                    <th class="py-2.5 px-2">Date</th>
+                    <th class="py-2.5 px-2">PIC</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E5E7EB]" id="tasks-pool-body">
+                  <!-- Rendered dynamically via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#E5E7EB] text-xs text-[#6B7280] flex justify-between items-center">
+            <span class="text-[10px] italic">Right-click row to Edit/Delete</span>
+            <button onclick="openAddTaskModal(null, true)" class="text-[#1E5641] font-bold hover:underline">+ Add Task</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 4. LOWER TIER: 3-COLUMN OVERVIEW CARDS -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        
+        <!-- Project's Summary -->
+        <div class="surface-card p-6 border border-[#E5E7EB] flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title">Project's Summary</h3>
+              <button onclick="openSectionEditModal('project-summary')" class="p-1 text-[#6B7280] hover:text-[#1E5641] rounded hover:bg-[#E6EFEA] transition-colors" title="Section Options">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-sm text-[#6B7280] leading-relaxed mb-4" id="p-summary-display">
+              <!-- Blank clean slate -->
+            </p>
+          </div>
+          <div class="bg-[#F8F8F5] p-3 rounded-xl border border-[#E5E7EB] text-xs text-[#1A1A1A] space-y-1.5">
+            <div id="p-obj-display"><strong>Objectives:</strong> Uninitialized (Ingest text to populate)</div>
+            <div id="p-pain-display"><strong>Pain Points:</strong> Uninitialized</div>
+          </div>
+        </div>
+
+        <!-- Project's Goals -->
+        <div class="surface-card p-6 border border-[#E5E7EB] flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title">Project's Goals</h3>
+              <button onclick="openSectionEditModal('project-goals')" class="p-1 text-[#6B7280] hover:text-[#1E5641] rounded hover:bg-[#E6EFEA] transition-colors" title="Section Options">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+              </button>
+            </div>
+            <div class="text-sm text-[#6B7280] space-y-2 leading-relaxed" id="p-goals-display">
+              <!-- Blank clean slate -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Project's Deadline -->
+        <div class="surface-card p-6 border border-[#E5E7EB] flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-bold text-[#1A1A1A] font-serif-title">Project's Deadline</h3>
+              <button onclick="openSectionEditModal('project-deadline')" class="p-1 text-[#6B7280] hover:text-[#1E5641] rounded hover:bg-[#E6EFEA] transition-colors" title="Section Options">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+              </button>
+            </div>
+            
+            <div class="bg-[#FCEBD9] p-4 rounded-xl border border-[#F9D4B0] text-center my-2">
+              <span class="eyebrow-tag text-[10px] text-[#8F4D0E] block">Target Completion Date</span>
+              <span class="text-2xl font-bold font-serif-title text-[#1A1A1A] block my-1" id="p-target-date-display">NOT SET</span>
+              <span class="text-xs font-bold text-[#8F4D0E]" id="p-target-days-display">⏳ Countdown Pending</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 5. AI ASSISTANCE CHATBOT ASSISTANT -->
+      <div class="surface-card p-6 border border-[#E5E7EB] bg-white shadow-md space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-full bg-[#1E5641] text-white flex items-center justify-center font-bold text-sm">
+              🤖
+            </div>
+            <h3 class="text-base font-bold text-[#1A1A1A] font-serif-title">AI Assistant</h3>
+          </div>
+        </div>
+
+        <div id="ws-chat-messages" class="space-y-3 max-h-52 overflow-y-auto p-4 bg-[#F8F8F5] rounded-xl border border-[#E5E7EB]">
+          <div class="flex flex-col items-start">
+            <div class="p-3 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#1A1A1A] max-w-2xl">
+              Hello! I am your AI Assistant grounded across project documents and workspace state. Ask me anything about tasks, meeting schedules, or project specs!
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="handleWorkspaceChatSubmit(event)" class="flex items-center space-x-3">
+          <input
+            type="text"
+            id="ws-chat-input"
+            placeholder="Ask Copilot about project PIN, deadlines, meetings, or external questions..."
+            class="flex-1 px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-xs text-[#1A1A1A] font-medium focus:outline-none focus:ring-2 focus:ring-[#1E5641]"
+          />
+          <button type="submit" class="px-6 py-3 btn-forest text-xs font-bold shadow-md shrink-0">
+            Ask Copilot
+          </button>
+        </form>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- ========================================================================= -->
+  <!-- MODAL DIALOGS -->
+  <!-- ========================================================================= -->
+
+  <!-- Modal 0: AUTHENTICATION MODAL -->
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title" id="auth-modal-title">Sign In to Workspace</h3>
+        <button onclick="closeModal('modal-auth')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+
+      <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
+        <button onclick="switchAuthTab('LOGIN')" id="tab-auth-login" class="flex-1 py-2.5 text-xs font-bold rounded-lg bg-[#1E5641] text-white">Sign In</button>
+        <button onclick="switchAuthTab('SIGNUP')" id="tab-auth-signup" class="flex-1 py-2.5 text-xs font-bold rounded-lg text-[#6B7280]">Create Account</button>
+      </div>
+
+      <form onsubmit="submitAuthForm(event)">
+        <input type="hidden" id="auth-mode" value="LOGIN" />
+
+        <div class="mb-4 hidden" id="group-auth-name">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Full Name *</label>
+          <input type="text" id="input-auth-name" placeholder="e.g. Alex Rivera" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Username / Email Address *</label>
+          <input type="text" id="input-auth-email" required placeholder="e.g. alex.rivera@gmail.com" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Password *</label>
+          <input type="password" id="input-auth-password" required placeholder="••••••••" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-auth')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold" id="auth-submit-btn">Sign In to Dashboard</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 1: Create Project -->
+  <div id="modal-create-project" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Create New Project</h3>
+        <button onclick="closeModal('modal-create-project')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitCreateProject(event)">
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Project Title *</label>
+          <input type="text" id="input-create-title" required placeholder="e.g. AI Project Copilot" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Description (Optional)</label>
+          <textarea id="input-create-desc" rows="2" placeholder="Brief overview of objectives..." class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm text-[#1A1A1A]"></textarea>
+        </div>
+        <div class="bg-[#E6EFEA] p-3.5 rounded-xl border border-[#A3C1B0] mb-6 text-xs text-[#1E5641]">
+          ✨ System generates a randomized <strong>unique 7-character PIN</strong> (e.g., <code>k8T2x9P</code>), sets you as <strong>Project Owner</strong>, and binds it to your dashboard.
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-create-project')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Create & Auto-Generate PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Enter Project PIN -->
+  <div id="modal-enter-pin" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Enter Project PIN</h3>
+        <button onclick="closeModal('modal-enter-pin')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-[#6B7280] mb-4">Enter a 7-character mixed-case PIN to connect and bind the project to your workspace.</p>
+      <form onsubmit="submitEnterPin(event)">
+        <div class="mb-5">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">7-Character PIN Code</label>
+          <input type="text" id="input-enter-pin" maxlength="7" required placeholder="e.g. k8T2x9P" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-center text-xl font-mono font-bold tracking-widest text-[#1A1A1A]" />
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-enter-pin')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Connect & Bind Workspace</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: REFACTORED FILE ATTACHMENT MODAL (Click & Drag-and-Drop Handlers) -->
+  <div id="modal-file-attachment" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Attach Context File</h3>
+        <button onclick="closeModal('modal-file-attachment')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-[#6B7280] mb-4">Supports .pdf, .docx, .xlsx, and .pptx files. Processed files divert schema modifications to Diff Review Queue.</p>
+
+      <!-- Clickable & Drag-and-Drop Container -->
+      <div
+        id="modal-file-dropzone"
+        onclick="triggerFileInputClick()"
+        ondragover="handleFileDragOver(event)"
+        ondragleave="handleFileDragLeave(event)"
+        ondrop="handleFileDrop(event)"
+        class="border-2 border-dashed border-[#A3C1B0] bg-[#E6EFEA]/40 p-8 rounded-xl text-center mb-6 cursor-pointer hover:border-[#1E5641] transition-all"
+      >
+        <!-- Hidden HTML File Input Element -->
+        <input
+          type="file"
+          id="modal-file-input"
+          accept=".pdf,.docx,.xlsx,.pptx"
+          onchange="handleFileSelectChange(event)"
+          class="hidden"
+        />
+
+        <!-- Default Prompt State -->
+        <div id="file-dropzone-empty-view">
+          <div class="w-12 h-12 rounded-full bg-[#E6EFEA] text-[#1E5641] mx-auto flex items-center justify-center mb-3 font-bold text-2xl shadow-sm">+</div>
+          <span class="text-sm font-bold text-[#1A1A1A] block">Click or Drag & Drop File Here</span>
+          <span class="text-xs text-[#6B7280] block mt-1">Supports .pdf, .docx, .xlsx, .pptx</span>
+        </div>
+
+        <!-- Selected File Preview Card -->
+        <div id="file-dropzone-selected-view" class="hidden flex items-center justify-between bg-white p-4 rounded-xl border border-[#A3C1B0] shadow-sm">
+          <div class="flex items-center space-x-3 text-left">
+            <div class="w-10 h-10 rounded-lg bg-[#1E5641] text-white flex items-center justify-center font-bold text-xs uppercase shrink-0" id="selected-file-ext-badge">
+              PDF
+            </div>
+            <div class="min-w-0">
+              <span class="text-sm font-bold text-[#1A1A1A] block font-mono truncate max-w-[180px]" id="selected-file-name">filename.pdf</span>
+              <span class="text-xs text-[#6B7280] block" id="selected-file-size">245 KB</span>
+            </div>
+          </div>
+          <button type="button" onclick="resetFileSelection(event)" class="text-xs text-red-600 font-bold hover:underline shrink-0 ml-2">
+            Remove
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end space-x-3">
+        <button type="button" onclick="closeModal('modal-file-attachment')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+        <button type="button" onclick="simulateFileUploadSuccess()" class="px-6 py-3 btn-forest text-sm font-bold">Upload & Route Document</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ADD MEETING MODAL -->
+  <div id="modal-add-meeting" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Add Upcoming Meeting</h3>
+        <button onclick="closeModal('modal-add-meeting')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitAddMeetingModal(event)">
+        <div class="mb-3">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Meeting Title / Theme *</label>
+          <input type="text" id="input-meeting-theme" required placeholder="e.g. Product Review & Sync" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Date *</label>
+            <input type="text" id="input-meeting-date" required placeholder="e.g. 23 JUL" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+          </div>
+          <div>
+            <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Time *</label>
+            <input type="text" id="input-meeting-time" required placeholder="e.g. 3pm-4pm" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Venue / Link</label>
+          <input type="text" id="input-meeting-venue" placeholder="e.g. Google Meet (Room Alpha)" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm text-[#1A1A1A]" />
+        </div>
+        <div class="mb-5">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">PIC Email</label>
+          <input type="email" id="input-meeting-pic" placeholder="e.g. alex.rivera@gmail.com" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm text-[#1A1A1A]" />
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-add-meeting')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Add Meeting</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: ADD SUMMARY MODAL -->
+  <div id="modal-add-summary" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Add Meeting Summary</h3>
+        <button onclick="closeModal('modal-add-summary')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitAddSummaryModal(event)">
+        <div class="mb-3">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Date *</label>
+          <input type="text" id="input-summary-date" required placeholder="e.g. 23 JUL" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+        <div class="mb-3">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Summary Title *</label>
+          <input type="text" id="input-summary-title" required placeholder="e.g. Architecture Decision Records" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+        <div class="mb-5">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Bullet Points (One per line)</label>
+          <textarea id="input-summary-bullets" rows="3" placeholder="Approved pgvector cosine distance index&#10;Set chunk size to 512 tokens" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm text-[#1A1A1A]"></textarea>
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-add-summary')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Add Summary</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: EDIT TASK MODAL -->
+  <div id="modal-edit-task" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Edit Task</h3>
+        <button onclick="closeModal('modal-edit-task')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitEditTaskModal(event)">
+        <input type="hidden" id="edit-task-member-id" value="" />
+        <input type="hidden" id="edit-task-id" value="" />
+        <input type="hidden" id="edit-task-is-pool" value="false" />
+
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Task Name *</label>
+          <input type="text" id="edit-task-name" required class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Due Date *</label>
+          <input type="text" id="edit-task-date" required class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Status * (Select manually)</label>
+          <select id="edit-task-status" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]">
+            <option value="TODO">To Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="Overdue">Overdue</option>
+            <option value="Done">Done</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-edit-task')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: EDIT SECTION CONTENT MODAL -->
+  <div id="modal-edit-section" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-lg w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title" id="section-modal-title">Edit Section Content</h3>
+        <button onclick="closeModal('modal-edit-section')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitSectionEditModal(event)">
+        <input type="hidden" id="section-modal-target" value="" />
+
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Title / Header</label>
+          <input type="text" id="section-modal-field1" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Main Content / Bullets</label>
+          <textarea id="section-modal-field2" rows="4" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm text-[#1A1A1A]"></textarea>
+        </div>
+
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-edit-section')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Update Section</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: ADD TASK MODAL -->
+  <div id="modal-add-task" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title" id="modal-add-task-title">Add New Task</h3>
+        <button onclick="closeModal('modal-add-task')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitAddTaskModal(event)">
+        <input type="hidden" id="input-task-target-member" value="" />
+        <input type="hidden" id="input-task-is-pool" value="false" />
+
+        <div class="mb-4" id="form-group-member-select">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Assignee / Member *</label>
+          <select id="select-task-member" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]">
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Task Name *</label>
+          <input type="text" id="input-task-name" required placeholder="e.g. ABC Market Research" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Due Date *</label>
+          <input type="date" id="input-task-date" required class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Status *</label>
+          <select id="select-task-status" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]">
+            <option value="TODO">To Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="Urgent">Urgent</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-add-task')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 7: Add Member Modal -->
+  <div id="modal-add-member" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#E5E7EB]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-[#1A1A1A] font-serif-title">Add Team Member</h3>
+        <button onclick="closeModal('modal-add-member')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitAddMember(event)">
+        <div class="mb-4">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Member Full Name *</label>
+          <input type="text" id="input-member-name" required placeholder="e.g. Janice" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+        <div class="mb-5">
+          <label class="block text-[10px] eyebrow-tag text-[#6B7280] mb-1">Linked Gmail Address *</label>
+          <input type="email" id="input-member-email" required placeholder="e.g. janice@gmail.com" class="w-full px-4 py-3 bg-[#F8F8F5] border border-[#E5E7EB] rounded-xl text-sm font-bold text-[#1A1A1A]" />
+        </div>
+        <div class="flex justify-end space-x-3">
+          <button type="button" onclick="closeModal('modal-add-member')" class="px-4 py-2 text-xs font-bold text-[#6B7280]">Cancel</button>
+          <button type="submit" class="px-6 py-3 btn-forest text-sm font-bold">Add Member & Link Gmail</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ========================================================================= -->
+  <!-- APPLICATION JAVASCRIPT LOGIC ENGINE -->
+  <!-- ========================================================================= -->
+  <script>
+    // --- CRYPTO 7-CHAR PIN GENERATOR (Zero Modulo-Bias) ---
+    const ALPHANUMERIC_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    function generateCryptoPIN(length = 7) {
+      let pin = '';
+      const array = new Uint8Array(length * 2);
+      while (pin.length < length) {
+        window.crypto.getRandomValues(array);
+        for (let i = 0; i < array.length; i++) {
+          if (array[i] < 248) {
+            pin += ALPHANUMERIC_CHARS[array[i] % 62];
+            if (pin.length === length) break;
+          }
+        }
+      }
+      return pin;
+    }
+
+    // --- FILE UPLOADER STATE & EVENT HANDLERS (Requirement 1 & 2) ---
+    let currentSelectedFile = null;
+
+    function triggerFileInputClick() {
+      document.getElementById('modal-file-input').click();
+    }
+
+    function handleFileDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('modal-file-dropzone').classList.add('border-[#1E5641]', 'bg-[#E6EFEA]');
+    }
+
+    function handleFileDragLeave(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('modal-file-dropzone').classList.remove('border-[#1E5641]');
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('modal-file-dropzone').classList.remove('border-[#1E5641]');
+
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setSelectedFile(e.dataTransfer.files[0]);
+      }
+    }
+
+    function handleFileSelectChange(e) {
+      if (e.target.files && e.target.files[0]) {
+        setSelectedFile(e.target.files[0]);
+      }
+    }
+
+    function setSelectedFile(file) {
+      currentSelectedFile = file;
+      const ext = file.name.split('.').pop().toUpperCase();
+      const sizeKb = (file.size / 1024).toFixed(1);
+
+      document.getElementById('selected-file-ext-badge').innerText = ext;
+      document.getElementById('selected-file-name').innerText = file.name;
+      document.getElementById('selected-file-size').innerText = `${sizeKb} KB`;
+
+      document.getElementById('file-dropzone-empty-view').classList.add('hidden');
+      document.getElementById('file-dropzone-selected-view').classList.remove('hidden');
+    }
+
+    function resetFileSelection(e) {
+      if (e) e.stopPropagation();
+      currentSelectedFile = null;
+      document.getElementById('modal-file-input').value = '';
+      document.getElementById('file-dropzone-empty-view').classList.remove('hidden');
+      document.getElementById('file-dropzone-selected-view').classList.add('hidden');
+    }
+
+    function simulateFileUploadSuccess() {
+      if (!currentSelectedFile) {
+        showToast('Please click or drag & drop a file first!');
+        return;
+      }
+
+      const fileName = currentSelectedFile.name;
+      const ext = fileName.split('.').pop().toLowerCase();
+      closeModal('modal-file-attachment');
+
+      let proposedChange = `Extracted schema overrides & specs from ${fileName}. Integrated Redis cache and GraphQL endpoints.`;
+      if (ext === 'pdf') {
+        proposedChange = `[PDF Ingest] ${fileName}: Extracted 12 pages of architecture blueprints & security constraints.`;
+      } else if (ext === 'xlsx') {
+        proposedChange = `[XLSX Ingest] ${fileName}: Extracted financial projections & milestone deadlines.`;
+      } else if (ext === 'docx') {
+        proposedChange = `[DOCX Ingest] ${fileName}: Extracted project specifications & member allocations.`;
+      }
+
+      diffCardsData.unshift({
+        id: `diff_${Date.now()}`,
+        targetSection: `${ext.toUpperCase()} Document Override`,
+        originalContent: 'Uninitialized section state.',
+        proposedChange,
+        status: 'PENDING',
+        sourceType: `Uploaded File (${fileName})`
+      });
+
+      resetFileSelection();
+      renderDiffCards();
+      showToast(`Processed "${fileName}"! Override diverted to Review & Accept Changes queue.`);
+    }
+
+    // --- USER ACCOUNTS DATA STORE ---
+    let usersData = [
+      { id: 'u_1', name: 'Alex Rivera', email: 'alex.rivera@gmail.com', password: 'password123', projects: [] },
+      { id: 'u_2', name: 'Sarah Jenkins', email: 'sarah.jenkins@gmail.com', password: 'password123', projects: [] }
+    ];
+
+    let currentUser = null; 
+
+    function renderAuthHeader() {
+      const container = document.getElementById('auth-header-container');
+      const dashboardContainer = document.getElementById('dashboard-access-container');
+
+      if (!currentUser) {
+        container.innerHTML = `
+          <button onclick="openAuthModal('LOGIN')" class="px-5 py-2.5 btn-sage-outline text-xs font-semibold">Sign In</button>
+          <button onclick="openAuthModal('SIGNUP')" class="px-6 py-2.5 btn-forest text-xs font-semibold shadow-sm">Create Account</button>
+        `;
+        dashboardContainer.classList.add('hidden');
+      } else {
+        container.innerHTML = `
+          <div class="flex items-center space-x-3">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256" alt="User Avatar" class="w-9 h-9 rounded-full object-cover ring-2 ring-[#A3C1B0]" />
+            <div>
+              <span class="text-xs font-bold text-[#1A1A1A] block leading-tight">${currentUser.name}</span>
+              <span class="text-[10px] text-[#6B7280] font-mono block">${currentUser.email}</span>
+            </div>
+            <span class="badge-sage px-2.5 py-1 rounded-full text-[9px]">Workspace Active</span>
+            <button onclick="logoutUser()" class="p-1.5 text-slate-400 hover:text-red-600 text-xs font-bold ml-2 transition-colors" title="Log Out">
+              Log Out 🚪
+            </button>
+          </div>
+        `;
+        dashboardContainer.classList.remove('hidden');
+      }
+    }
+
+    function openAuthModal(mode = 'LOGIN') {
+      switchAuthTab(mode);
+      openModal('modal-auth');
+    }
+
+    function switchAuthTab(mode) {
+      document.getElementById('auth-mode').value = mode;
+      const title = document.getElementById('auth-modal-title');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const nameGroup = document.getElementById('group-auth-name');
+      const loginTab = document.getElementById('tab-auth-login');
+      const signupTab = document.getElementById('tab-auth-signup');
+
+      if (mode === 'LOGIN') {
+        title.innerText = "Sign In to Workspace";
+        submitBtn.innerText = "Sign In to Dashboard";
+        nameGroup.classList.add('hidden');
+        loginTab.className = "flex-1 py-2.5 text-xs font-bold rounded-lg bg-[#1E5641] text-white";
+        signupTab.className = "flex-1 py-2.5 text-xs font-bold rounded-lg text-[#6B7280]";
+      } else {
+        title.innerText = "Create Your Account";
+        submitBtn.innerText = "Create & Open Dashboard";
+        nameGroup.classList.remove('hidden');
+        loginTab.className = "flex-1 py-2.5 text-xs font-bold rounded-lg text-[#6B7280]";
+        signupTab.className = "flex-1 py-2.5 text-xs font-bold rounded-lg bg-[#1E5641] text-white";
+      }
+    }
+
+    function submitAuthForm(e) {
+      e.preventDefault();
+      const mode = document.getElementById('auth-mode').value;
+      const email = document.getElementById('input-auth-email').value.trim();
+      const password = document.getElementById('input-auth-password').value;
+
+      if (mode === 'LOGIN') {
+        let found = usersData.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+        if (!found) {
+          found = {
+            id: `u_${Date.now()}`,
+            name: email.split('@')[0],
+            email,
+            password,
+            projects: []
+          };
+          usersData.push(found);
+        }
+        currentUser = found;
+        showToast(`Welcome back, ${currentUser.name}!`);
+      } else {
+        const name = document.getElementById('input-auth-name').value.trim() || email.split('@')[0];
+        const newUser = {
+          id: `u_${Date.now()}`,
+          name,
+          email,
+          password,
+          projects: []
+        };
+        usersData.push(newUser);
+        currentUser = newUser;
+        showToast(`Account created for ${currentUser.name}! Dashboard initialized clean.`);
+      }
+
+      closeModal('modal-auth');
+      renderAuthHeader();
+      renderDashboardGrid();
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      renderAuthHeader();
+      renderDashboardGrid();
+      showToast('Logged out of workspace.');
+    }
+
+    function handleCreateProjectBtnClick() {
+      if (!currentUser) {
+        showToast('Please sign in or create an account first!');
+        openAuthModal('LOGIN');
+        return;
+      }
+      openModal('modal-create-project');
+    }
+
+    function handleEnterPinBtnClick() {
+      if (!currentUser) {
+        showToast('Please sign in or create an account first!');
+        openAuthModal('LOGIN');
+        return;
+      }
+      openModal('modal-enter-pin');
+    }
+
+    // --- CLEAN SLATE INITIAL STATE ---
+    let currentActiveProject = null;
+    let memberTasksData = [];
+    let upcomingMeetingsData = [];
+    let meetingSummariesData = [];
+    let tasksPoolData = [];
+    let diffCardsData = [];
+    let activeDiffTab = 'PENDING';
+    let isGlobalTasksCollapsed = false;
+
+    // --- CONTEXT MENU STATE ---
+    let activeContextTarget = null;
+
+    function showContextMenu(e, targetObj) {
+      e.preventDefault();
+      e.stopPropagation();
+      activeContextTarget = targetObj;
+
+      const menu = document.getElementById('custom-context-menu');
+      menu.style.left = `${e.clientX}px`;
+      menu.style.top = `${e.clientY}px`;
+      menu.classList.remove('hidden');
+    }
+
+    function hideContextMenu() {
+      document.getElementById('custom-context-menu').classList.add('hidden');
+    }
+
+    function executeContextMenuEdit() {
+      hideContextMenu();
+      if (!activeContextTarget) return;
+
+      if (activeContextTarget.type === 'TASK') {
+        const member = memberTasksData.find(m => m.memberId === activeContextTarget.memberId);
+        if (!member) return;
+        const task = member.tasks.find(t => t.id === activeContextTarget.taskId);
+        if (!task) return;
+
+        document.getElementById('edit-task-member-id').value = activeContextTarget.memberId;
+        document.getElementById('edit-task-id').value = activeContextTarget.taskId;
+        document.getElementById('edit-task-is-pool').value = "false";
+        document.getElementById('edit-task-name').value = task.name;
+        document.getElementById('edit-task-date').value = task.date;
+        document.getElementById('edit-task-status').value = task.status;
+        openModal('modal-edit-task');
+      } else if (activeContextTarget.type === 'POOL_TASK') {
+        const item = tasksPoolData.find(t => t.id === activeContextTarget.poolTaskId);
+        if (!item) return;
+
+        document.getElementById('edit-task-member-id').value = "";
+        document.getElementById('edit-task-id').value = activeContextTarget.poolTaskId;
+        document.getElementById('edit-task-is-pool').value = "true";
+        document.getElementById('edit-task-name').value = item.name;
+        document.getElementById('edit-task-date').value = item.date;
+        document.getElementById('edit-task-status').value = item.status;
+        openModal('modal-edit-task');
+      } else if (activeContextTarget.type === 'MEETING') {
+        const meeting = upcomingMeetingsData.find(m => m.id === activeContextTarget.meetingId);
+        if (meeting) {
+          const theme = prompt('Edit Meeting Title:', meeting.theme);
+          if (theme && theme.trim()) {
+            meeting.theme = theme.trim();
+            renderUpcomingMeetings();
+            showToast('Updated meeting title.');
+          }
+        }
+      } else if (activeContextTarget.type === 'SUMMARY') {
+        const summary = meetingSummariesData.find(s => s.id === activeContextTarget.summaryId);
+        if (summary) {
+          const title = prompt('Edit Summary Title:', summary.title);
+          if (title && title.trim()) {
+            summary.title = title.trim();
+            renderMeetingSummaries();
+            showToast('Updated summary title.');
+          }
+        }
+      }
+    }
+
+    function executeContextMenuDelete() {
+      hideContextMenu();
+      if (!activeContextTarget) return;
+
+      if (activeContextTarget.type === 'TASK') {
+        const member = memberTasksData.find(m => m.memberId === activeContextTarget.memberId);
+        if (member) {
+          member.tasks = member.tasks.filter(t => t.id !== activeContextTarget.taskId);
+          renderMemberTasks();
+          showToast('Deleted task via context menu.');
+        }
+      } else if (activeContextTarget.type === 'POOL_TASK') {
+        tasksPoolData = tasksPoolData.filter(t => t.id !== activeContextTarget.poolTaskId);
+        renderTasksPool();
+        showToast('Deleted pool task via context menu.');
+      } else if (activeContextTarget.type === 'MEETING') {
+        upcomingMeetingsData = upcomingMeetingsData.filter(m => m.id !== activeContextTarget.meetingId);
+        renderUpcomingMeetings();
+        showToast('Deleted meeting item.');
+      } else if (activeContextTarget.type === 'SUMMARY') {
+        meetingSummariesData = meetingSummariesData.filter(s => s.id !== activeContextTarget.summaryId);
+        renderMeetingSummaries();
+        showToast('Deleted meeting summary item.');
+      }
+    }
+
+    function renderUpcomingMeetings() {
+      const container = document.getElementById('meetings-list-container');
+      if (!container) return;
+
+      if (upcomingMeetingsData.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-[#6B7280] italic">No upcoming meetings scheduled yet. Click "+ Add Meeting" or type "meeting on..." in the INPUT bar to populate.</div>`;
+        return;
+      }
+
+      container.innerHTML = upcomingMeetingsData.map(m => `
+        <div oncontextmenu="showContextMenu(event, { type: 'MEETING', meetingId: '${m.id}' })" class="flex items-start space-x-3 p-2.5 bg-[#F8F8F5] hover:bg-[#E6EFEA] rounded-xl border border-[#E5E7EB] transition-colors cursor-pointer">
+          <div class="w-18 shrink-0 bg-[#A3C1B0] text-[#1E5641] rounded-[10px] p-2 text-center flex flex-col items-center justify-center shadow-sm">
+            <span class="text-xs font-extrabold font-serif-title leading-tight">${m.dateStr}</span>
+            <span class="text-[9px] font-sans font-bold border-t border-[#1E5641]/30 pt-0.5 mt-0.5 w-full">${m.timeStr}</span>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-[#1A1A1A] font-serif-title truncate">${m.theme}</h4>
+            <p class="text-[11px] text-[#6B7280] mt-0.5 truncate">Venue: ${m.venue}</p>
+            <p class="text-[10px] text-[#6B7280] mt-0.5 font-mono truncate">PIC: ${m.pic}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMeetingSummaries() {
+      const container = document.getElementById('summaries-list-container');
+      if (!container) return;
+
+      if (meetingSummariesData.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-[#6B7280] italic">No meeting summaries recorded yet. Click "+ Add Summary" to populate notes.</div>`;
+        return;
+      }
+
+      container.innerHTML = meetingSummariesData.map(s => `
+        <div oncontextmenu="showContextMenu(event, { type: 'SUMMARY', summaryId: '${s.id}' })" class="flex items-start space-x-3 p-2.5 bg-[#F8F8F5] hover:bg-[#FCEBD9]/60 rounded-xl border border-[#E5E7EB] transition-colors cursor-pointer">
+          <div class="w-16 shrink-0 bg-[#FCEBD9] text-[#8F4D0E] rounded-[10px] p-2 text-center flex flex-col items-center justify-center border border-[#F9D4B0]">
+            <span class="text-xs font-extrabold font-serif-title leading-none">${s.dateStr}</span>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-[#1A1A1A] font-serif-title truncate">${s.title}</h4>
+            <ul class="text-[11px] text-[#6B7280] mt-0.5 space-y-0.5 list-disc list-inside">
+              ${s.bullets.map(b => `<li class="truncate">${b}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAddMeetingModal() { openModal('modal-add-meeting'); }
+
+    function submitAddMeetingModal(e) {
+      e.preventDefault();
+      const theme = document.getElementById('input-meeting-theme').value.trim();
+      const dateStr = document.getElementById('input-meeting-date').value.trim();
+      const timeStr = document.getElementById('input-meeting-time').value.trim();
+      const venue = document.getElementById('input-meeting-venue').value.trim() || 'TBD';
+      const pic = document.getElementById('input-meeting-pic').value.trim() || (currentUser?.email || 'alex.rivera@gmail.com');
+
+      upcomingMeetingsData.unshift({
+        id: `m_${Date.now()}`,
+        dateStr: dateStr.toUpperCase(),
+        timeStr,
+        theme,
+        venue,
+        pic
+      });
+
+      closeModal('modal-add-meeting');
+      renderUpcomingMeetings();
+      showToast(`Added meeting "${theme}"!`);
+    }
+
+    function openAddSummaryModal() { openModal('modal-add-summary'); }
+
+    function submitAddSummaryModal(e) {
+      e.preventDefault();
+      const dateStr = document.getElementById('input-summary-date').value.trim();
+      const title = document.getElementById('input-summary-title').value.trim();
+      const rawBullets = document.getElementById('input-summary-bullets').value.trim();
+      const bullets = rawBullets ? rawBullets.split('\n').filter(b => b.trim()) : ['Discussion & action items noted'];
+
+      meetingSummariesData.unshift({
+        id: `ms_${Date.now()}`,
+        dateStr: dateStr.toUpperCase(),
+        title,
+        bullets
+      });
+
+      closeModal('modal-add-summary');
+      renderMeetingSummaries();
+      showToast(`Added meeting summary "${title}"!`);
+    }
+
+    function parseAndDispatchTextInput(text) {
+      const textLower = text.toLowerCase();
+
+      if (textLower.includes('meeting') || textLower.includes('sync')) {
+        const dateMatch = text.match(/(\d{1,2})\s*([A-Za-z]+)/i);
+        let dateStr = '23 JUL';
+        if (dateMatch) {
+          const day = dateMatch[1];
+          const month = dateMatch[2].substring(0, 3).toUpperCase();
+          dateStr = `${day} ${month}`;
+        }
+
+        const timeMatch = text.match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?(?:\s*-\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)?)/i);
+        let timeStr = timeMatch ? timeMatch[1].replace(/\s+/g, '') : '3pm';
+        if (!timeStr.includes('am') && !timeStr.includes('pm')) timeStr += 'pm';
+
+        let theme = 'Meeting';
+        if (textLower.includes('titled') || textLower.includes('about')) {
+          theme = text.replace(/.*(?:titled|about)\s+/i, '').trim();
+        } else if (text.replace(/meeting|sync|on|\d+|july|jul|jan|feb|mar|apr|may|jun|aug|sep|oct|nov|dec|am|pm/gi, '').trim().length > 3) {
+          theme = text.replace(/meeting|sync|on|\d+\s*[A-Za-z]+/gi, '').trim();
+        }
+
+        upcomingMeetingsData.unshift({
+          id: `m_${Date.now()}`,
+          dateStr,
+          timeStr,
+          theme: theme.charAt(0).toUpperCase() + theme.slice(1) || 'Meeting',
+          venue: 'TBD',
+          pic: currentUser?.email || 'alex.rivera@gmail.com'
+        });
+
+        renderUpcomingMeetings();
+        showToast(`Parsed & added meeting "${theme}" on ${dateStr} at ${timeStr}!`);
+        return;
+      }
+
+      const deadlineRegex = /(?:(\w+)\s+(?:need to|needs to|must|should|is assigned to)\s+(?:submit|complete|do|finish)?\s*(.*?)\s+by\s+(\d{1,2}\s+[A-Za-z]+|\d{4}-\d{2}-\d{2}))/i;
+      const matchDeadline = text.match(deadlineRegex);
+
+      if (matchDeadline || textLower.includes('submit') || textLower.includes('by 27 jul') || textLower.includes('by jul')) {
+        const memberName = matchDeadline ? matchDeadline[1] : (text.split(' ')[0] || 'Janice');
+        const taskName = matchDeadline ? matchDeadline[2] : text.replace(/by.*/i, '').trim();
+        const dateStr = matchDeadline ? matchDeadline[3] : '27 Jul';
+
+        let memberObj = memberTasksData.find(m => m.memberName.toLowerCase().includes(memberName.toLowerCase()));
+        if (!memberObj) {
+          memberObj = {
+            memberId: `mem_${Date.now()}`,
+            memberName: memberName.charAt(0).toUpperCase() + memberName.slice(1),
+            gmail: `${memberName.toLowerCase()}@gmail.com`,
+            tasks: []
+          };
+          memberTasksData.push(memberObj);
+        }
+
+        memberObj.tasks.push({
+          id: `t_${Date.now()}`,
+          name: taskName,
+          date: dateStr,
+          deadlineDate: '2026-07-27',
+          status: 'TODO'
+        });
+
+        renderMemberTasks();
+        showToast(`Parsed & synced to Deadlines! Added task "${taskName}" for ${memberObj.memberName}.`);
+        return;
+      }
+
+      if (textLower.includes('summary') || textLower.includes('bullet') || textLower.includes('notes')) {
+        meetingSummariesData.unshift({
+          id: `ms_${Date.now()}`,
+          dateStr: '23 JUL',
+          title: 'Direct Ingest Notes',
+          bullets: [text]
+        });
+        renderMeetingSummaries();
+        showToast('Parsed & synced directly to Meeting Summary list!');
+        return;
+      }
+
+      if (textLower.includes('goal') || textLower.includes('milestone')) {
+        const currentGoals = document.getElementById('p-goals-display').innerHTML;
+        document.getElementById('p-goals-display').innerHTML = `${currentGoals ? currentGoals + '<br>' : ''}• ${text}`;
+        showToast("Parsed & synced directly to Project's Goals!");
+        return;
+      }
+
+      if (textLower.includes('project summary') || textLower.includes('company background')) {
+        document.getElementById('p-summary-display').innerText = text;
+        showToast("Parsed & synced directly to Project's Summary!");
+        return;
+      }
+
+      if (textLower.includes('master deadline') || textLower.includes('project deadline')) {
+        document.getElementById('p-target-date-display').innerText = text.toUpperCase();
+        document.getElementById('p-target-days-display').innerText = '⏳ 38 Days Remaining';
+        showToast("Parsed & synced directly to Project's Deadline!");
+        return;
+      }
+
+      tasksPoolData.push({
+        id: `tp_${Date.now()}`,
+        name: text,
+        details: 'Parsed from direct input bar',
+        date: 'Jul 28',
+        pic: 'Unassigned',
+        status: 'TODO'
+      });
+      renderTasksPool();
+      showToast('Parsed & added directly to Upcoming Tasks Pool!');
+    }
+
+    function openSectionEditModal(sectionKey) {
+      document.getElementById('section-modal-target').value = sectionKey;
+      const titleEl = document.getElementById('section-modal-title');
+      const f1 = document.getElementById('section-modal-field1');
+      const f2 = document.getElementById('section-modal-field2');
+
+      if (sectionKey === 'upcoming-meetings') {
+        openAddMeetingModal();
+        return;
+      } else if (sectionKey === 'meeting-summary') {
+        openAddSummaryModal();
+        return;
+      } else if (sectionKey === 'project-summary') {
+        titleEl.innerText = "Edit Project's Summary";
+        f1.value = "Project Summary Overview";
+        f2.value = document.getElementById('p-summary-display').innerText;
+      } else if (sectionKey === 'project-goals') {
+        titleEl.innerText = "Edit Project's Goals";
+        f1.value = "Project Goals & Milestones";
+        f2.value = document.getElementById('p-goals-display').innerText.replace(/<br>/g, '\n');
+      } else if (sectionKey === 'project-deadline') {
+        titleEl.innerText = "Edit Project's Deadline";
+        f1.value = document.getElementById('p-target-date-display').innerText;
+        f2.value = "Target completion date for sprint milestones";
+      }
+
+      openModal('modal-edit-section');
+    }
+
+    function submitSectionEditModal(e) {
+      e.preventDefault();
+      const sectionKey = document.getElementById('section-modal-target').value;
+      const f1 = document.getElementById('section-modal-field1').value.trim();
+      const f2 = document.getElementById('section-modal-field2').value.trim();
+
+      if (sectionKey === 'project-summary') {
+        document.getElementById('p-summary-display').innerText = f2;
+      } else if (sectionKey === 'project-goals') {
+        document.getElementById('p-goals-display').innerHTML = f2.replace(/\n/g, '<br>');
+      } else if (sectionKey === 'project-deadline') {
+        document.getElementById('p-target-date-display').innerText = f1.toUpperCase();
+        document.getElementById('p-target-days-display').innerText = '⏳ Target Updated';
+      }
+
+      closeModal('modal-edit-section');
+      showToast('Updated section content cleanly!');
+    }
+
+    function navigateToPage(pageName) {
+      if (pageName === 'landing') {
+        document.getElementById('page-landing').classList.remove('hidden');
+        document.getElementById('page-workspace').classList.add('hidden');
+        renderDashboardGrid();
+      } else if (pageName === 'workspace') {
+        document.getElementById('page-landing').classList.add('hidden');
+        document.getElementById('page-workspace').classList.remove('hidden');
+        renderWorkspaceHeader();
+        renderDiffCards();
+        renderMemberTasks();
+        renderTasksPool();
+        renderUpcomingMeetings();
+        renderMeetingSummaries();
+        window.scrollTo(0, 0);
+      }
+    }
+
+    function openProjectWorkspace(projectId) {
+      if (!currentUser) return;
+      const found = currentUser.projects.find(p => p.id === projectId);
+      if (found) {
+        currentActiveProject = found;
+        navigateToPage('workspace');
+      }
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-text').innerText = msg;
+      banner.classList.remove('hidden');
+      setTimeout(() => banner.classList.add('hidden'), 3500);
+    }
+
+    function openModal(modalId) { document.getElementById(modalId).classList.remove('hidden'); }
+    function closeModal(modalId) { document.getElementById(modalId).classList.add('hidden'); }
+
+    function openAddTaskModal(targetMemberId = null, isPoolTask = false) {
+      const selectEl = document.getElementById('select-task-member');
+      const memberGroup = document.getElementById('form-group-member-select');
+      const modalTitle = document.getElementById('modal-add-task-title');
+      
+      document.getElementById('input-task-is-pool').value = isPoolTask ? "true" : "false";
+      document.getElementById('input-task-target-member').value = targetMemberId || "";
+
+      selectEl.innerHTML = memberTasksData.map(m => `
+        <option value="${m.memberId}" ${m.memberId === targetMemberId ? 'selected' : ''}>${m.memberName} (${m.gmail})</option>
+      `).join('');
+
+      if (isPoolTask) {
+        modalTitle.innerText = "Add Task to Pool";
+        memberGroup.classList.add('hidden');
+      } else {
+        modalTitle.innerText = "Add Task to Deadlines";
+        memberGroup.classList.remove('hidden');
+      }
+
+      document.getElementById('input-task-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('input-task-name').value = '';
+      document.getElementById('select-task-status').value = 'TODO';
+
+      openModal('modal-add-task');
+    }
+
+    function submitAddTaskModal(e) {
+      e.preventDefault();
+      const taskName = document.getElementById('input-task-name').value.trim();
+      const dateVal = document.getElementById('input-task-date').value;
+      const statusVal = document.getElementById('select-task-status').value;
+      const isPool = document.getElementById('input-task-is-pool').value === "true";
+      const targetMemberId = document.getElementById('select-task-member').value;
+
+      const dateObj = new Date(dateVal);
+      const displayDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+      if (isPool) {
+        tasksPoolData.push({
+          id: `tp_${Date.now()}`,
+          name: taskName,
+          details: 'Manual task item',
+          date: displayDate,
+          pic: 'Unassigned',
+          status: statusVal
+        });
+        renderTasksPool();
+        showToast(`Added task "${taskName}" to Upcoming Tasks Pool!`);
+      } else {
+        const member = memberTasksData.find(m => m.memberId === targetMemberId);
+        if (member) {
+          member.tasks.push({
+            id: `t_${Date.now()}`,
+            name: taskName,
+            date: displayDate,
+            deadlineDate: dateVal,
+            status: statusVal
+          });
+          renderMemberTasks();
+          showToast(`Added task "${taskName}" for ${member.memberName}!`);
+        }
+      }
+
+      closeModal('modal-add-task');
+    }
+
+    function renderDashboardGrid() {
+      const emptyState = document.getElementById('dashboard-empty-state');
+      const grid = document.getElementById('dashboard-grid');
+      const countEl = document.getElementById('dashboard-count');
+
+      const userProjects = currentUser ? currentUser.projects : [];
+      countEl.innerText = `${userProjects.length} Active Workspaces`;
+
+      if (userProjects.length === 0) {
+        emptyState.classList.remove('hidden');
+        grid.classList.add('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        grid.classList.remove('hidden');
+
+        grid.innerHTML = userProjects.map(p => `
+          <div onclick="openProjectWorkspace('${p.id}')" class="surface-card p-6 cursor-pointer flex flex-col justify-between group border border-[#E5E7EB]">
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-2">
+                <h4 class="text-lg font-bold text-[#1A1A1A] font-serif-title group-hover:text-[#1E5641] transition-colors">
+                  ${p.title}
+                </h4>
+                <span class="shrink-0 px-2.5 py-1 rounded-full text-[9px] ${p.role === 'OWNER' ? 'badge-apricot' : 'badge-sage'}">
+                  ${p.role === 'OWNER' ? 'Project Owner' : 'Member'}
+                </span>
+              </div>
+              <p class="text-sm text-[#6B7280] font-sans leading-relaxed mb-4 line-clamp-2">
+                ${p.description}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-[#E5E7EB] flex items-center justify-between">
+              <span class="badge-apricot px-3 py-1 rounded-full text-xs">
+                PIN: ${p.pinCode}
+              </span>
+              <span class="text-sm font-bold text-[#1E5641] group-hover:translate-x-0.5 transition-transform">
+                Open Workspace &rarr;
+              </span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function submitCreateProject(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const title = document.getElementById('input-create-title').value.trim();
+      const desc = document.getElementById('input-create-desc').value.trim() || 'AI-assisted project workspace.';
+      const pin = generateCryptoPIN(7);
+
+      const newProj = {
+        id: `proj_${Date.now()}`,
+        title,
+        description: desc,
+        pinCode: pin,
+        role: 'OWNER',
+        ownerName: currentUser.name
+      };
+
+      currentUser.projects.unshift(newProj);
+      closeModal('modal-create-project');
+      document.getElementById('input-create-title').value = '';
+      document.getElementById('input-create-desc').value = '';
+      renderDashboardGrid();
+      showToast(`Created project "${title}"! PIN: ${pin}`);
+    }
+
+    function submitEnterPin(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const pin = document.getElementById('input-enter-pin').value.trim();
+      if (pin.length !== 7) { alert('PIN must be exactly 7 characters.'); return; }
+
+      const newJoined = {
+        id: `proj_pin_${Date.now()}`,
+        title: `Enterprise Workspace #${pin.toUpperCase()}`,
+        description: 'Collaborative team workspace bound via PIN.',
+        pinCode: pin,
+        role: 'MEMBER',
+        ownerName: 'Enterprise Admin'
+      };
+
+      currentUser.projects.unshift(newJoined);
+      closeModal('modal-enter-pin');
+      document.getElementById('input-enter-pin').value = '';
+      renderDashboardGrid();
+      showToast(`Connected PIN ${pin}! Bound project to workspace.`);
+    }
+
+    function renderWorkspaceHeader() {
+      if (!currentActiveProject) return;
+      document.getElementById('ws-header-title').innerText = currentActiveProject.title;
+      document.getElementById('ws-header-pin').innerText = `PIN: ${currentActiveProject.pinCode}`;
+      document.getElementById('ws-header-owner').innerText = `Owner: ${currentActiveProject.ownerName}`;
+    }
+
+    function executeIngestPayload() {
+      const input = document.getElementById('ws-ingest-input');
+      const rawText = input.value.trim();
+      if (!rawText) return;
+
+      input.value = '';
+      parseAndDispatchTextInput(rawText);
+    }
+
+    function approveDiffCard(id) {
+      const card = diffCardsData.find(d => d.id === id);
+      if (card) {
+        card.status = 'APPROVED';
+        if (card.targetSection.toLowerCase().includes('architecture')) {
+          document.getElementById('p-summary-display').innerText = card.proposedChange;
+        } else if (card.targetSection.toLowerCase().includes('security')) {
+          document.getElementById('p-goals-display').innerHTML += `<br>• ${card.proposedChange}`;
+        }
+        renderDiffCards();
+        showToast(`Approved diff! Applied changes directly to ${card.targetSection} state & logged in Archive.`);
+      }
+    }
+
+    function denyDiffCard(id) {
+      diffCardsData = diffCardsData.map(d => d.id === id ? { ...d, status: 'REJECTED' } : d);
+      renderDiffCards();
+      showToast('Denied diff card! Grayed out & moved to Archived tab.');
+    }
+
+    function restoreDiffCard(id) {
+      diffCardsData = diffCardsData.map(d => d.id === id ? { ...d, status: 'PENDING' } : d);
+      renderDiffCards();
+      showToast('Restored diff card back to Review queue.');
+    }
+
+    function renderDiffCards() {
+      const container = document.getElementById('diff-cards-container');
+      const pendingCount = diffCardsData.filter(d => d.status === 'PENDING').length;
+      const archivedCount = diffCardsData.filter(d => d.status !== 'PENDING').length;
+
+      document.getElementById('diff-pending-count').innerText = pendingCount;
+      document.getElementById('diff-archived-count').innerText = archivedCount;
+
+      const filtered = diffCardsData.filter(d => activeDiffTab === 'PENDING' ? d.status === 'PENDING' : d.status !== 'PENDING');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-[#6B7280] italic">No diff records in ${activeDiffTab} queue. Upload documents or paste OCR screenshots to test routing engine.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(card => {
+        const isRejected = card.status === 'REJECTED';
+
+        return `
+          <div class="p-4 rounded-xl transition-all ${isRejected ? 'bg-[#F3F4F6] border border-slate-300 opacity-75' : 'bg-white border border-[#E5E7EB]'}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-bold text-[#1A1A1A] font-serif-title ${isRejected ? 'line-through text-[#6B7280]' : ''}">
+                Target: ${card.targetSection}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[9px] ${isRejected ? 'bg-slate-200 text-slate-700' : 'badge-apricot'}">
+                ${card.status}
+              </span>
+            </div>
+
+            <div class="bg-[#F8F8F5] p-3 rounded-lg text-xs font-mono mb-3 space-y-2 border border-[#E5E7EB]">
+              <div>
+                <span class="text-[10px] uppercase font-sans text-[#6B7280] block">Original Content:</span>
+                <div class="diff-del text-xs">${card.originalContent}</div>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-sans text-[#6B7280] block">Proposed Change:</span>
+                <div class="diff-add text-xs ${isRejected ? 'line-through' : ''}">${card.proposedChange}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-[#6B7280]">Source: ${card.sourceType}</span>
+              
+              ${card.status === 'PENDING' ? `
+                <div class="flex space-x-2">
+                  <button onclick="denyDiffCard('${card.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-[#6B7280] font-bold">
+                    X Deny
+                  </button>
+                  <button onclick="approveDiffCard('${card.id}')" class="px-4 py-1.5 rounded-lg btn-forest font-bold">
+                    ✓ Approve
+                  </button>
+                </div>
+              ` : `
+                <button onclick="restoreDiffCard('${card.id}')" class="text-[#1E5641] font-bold hover:underline">
+                  Restore to Review
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchDiffTab(tab) {
+      activeDiffTab = tab;
+      document.getElementById('tab-diff-PENDING').className = `px-3.5 py-1.5 text-xs font-bold rounded-lg ${tab === 'PENDING' ? 'bg-[#1E5641] text-white' : 'text-[#6B7280]'}`;
+      document.getElementById('tab-diff-ARCHIVED').className = `px-3.5 py-1.5 text-xs font-bold rounded-lg ${tab === 'ARCHIVED' ? 'bg-slate-800 text-white' : 'text-[#6B7280]'}`;
+      renderDiffCards();
+    }
+
+    function calcDaysLeft(dateStr) {
+      const today = new Date('2026-07-24');
+      const target = new Date(dateStr);
+      if (isNaN(target.getTime())) return 10;
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function renderMemberTasks() {
+      const container = document.getElementById('member-tasks-container');
+
+      if (memberTasksData.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-[#6B7280] italic">No team members added yet. Click "+ Add Member" or type "Janice need to submit..." in the INPUT bar to populate tasks.</div>`;
+        return;
+      }
+
+      container.innerHTML = memberTasksData.map(member => {
+        const sortedTasks = [...member.tasks].sort((a, b) => {
+          if (a.status === 'Done' && b.status !== 'Done') return 1;
+          if (a.status !== 'Done' && b.status === 'Done') return -1;
+          return calcDaysLeft(a.deadlineDate) - calcDaysLeft(b.deadlineDate);
+        });
+
+        return `
+          <div class="bg-[#F8F8F5] rounded-xl border border-[#E5E7EB] overflow-hidden" oncontextmenu="showContextMenu(event, { type: 'MEMBER', memberId: '${member.memberId}' })">
+            <div class="px-4 py-2.5 bg-white border-b border-[#E5E7EB] flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <div>
+                  <h4 class="text-sm font-bold text-[#1A1A1A] font-serif-title">${member.memberName}</h4>
+                  <span class="text-xs text-[#6B7280] font-mono">Gmail: ${member.gmail}</span>
+                </div>
+              </div>
+              
+              <button onclick="openAddTaskModal('${member.memberId}', false)" class="text-xs font-bold text-[#1E5641] hover:underline">
+                + Add Task
+              </button>
+            </div>
+
+            ${!isGlobalTasksCollapsed ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-sans">
+                  <thead class="bg-slate-50 text-[#6B7280] eyebrow-tag text-[9px]">
+                    <tr>
+                      <th class="py-2 px-3 w-8">Done</th>
+                      <th class="py-2 px-3">Task Name</th>
+                      <th class="py-2 px-3">Date</th>
+                      <th class="py-2 px-3">Countdown</th>
+                      <th class="py-2 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#E5E7EB]">
+                    ${sortedTasks.length === 0 ? `
+                      <tr><td colspan="5" class="py-3 px-4 text-center text-slate-400 italic">No tasks assigned</td></tr>
+                    ` : sortedTasks.map(task => {
+                      const daysLeft = calcDaysLeft(task.deadlineDate);
+                      const isDone = task.status === 'Done';
+                      const computedUrgent = daysLeft >= 0 && daysLeft <= 3 && !isDone;
+                      const displayStatus = isDone ? 'Done' : computedUrgent ? 'Urgent' : task.status;
+
+                      return `
+                        <tr oncontextmenu="showContextMenu(event, { type: 'TASK', memberId: '${member.memberId}', taskId: '${task.id}' })" class="hover:bg-slate-100/80 cursor-pointer ${isDone ? 'bg-slate-100/60 text-[#6B7280]' : ''}">
+                          <td class="py-2 px-3">
+                            <input
+                              type="checkbox"
+                              ${isDone ? 'checked' : ''}
+                              onclick="toggleTaskStatus('${member.memberId}', '${task.id}')"
+                              class="w-4 h-4 text-[#1E5641] rounded border-slate-300 focus:ring-[#1E5641] cursor-pointer"
+                            />
+                          </td>
+                          <td class="py-2 px-3 font-medium ${isDone ? 'line-through text-[#6B7280]' : 'text-[#1A1A1A]'}">
+                            ${task.name}
+                          </td>
+                          <td class="py-2 px-3 text-[#6B7280] font-mono text-xs">
+                            ${task.date}
+                          </td>
+                          <td class="py-2 px-3 font-bold">
+                            ${isDone ? '<span class="text-slate-400">Completed</span>' : daysLeft < 0 ? `<span class="text-red-600">Overdue by ${Math.abs(daysLeft)}d</span>` : `${daysLeft} Days Left`}
+                          </td>
+                          <td class="py-2 px-3">
+                            ${isDone ? `
+                              <span class="px-2 py-0.5 rounded text-[8px] bg-slate-200 text-slate-700 font-bold">Done</span>
+                            ` : displayStatus === 'Urgent' ? `
+                              <span class="badge-apricot px-2 py-0.5 rounded text-[8px]">Urgent</span>
+                            ` : displayStatus === 'Overdue' ? `
+                              <span class="px-2 py-0.5 rounded text-[8px] bg-red-100 text-red-700 font-bold">Overdue</span>
+                            ` : `
+                              <span class="badge-sage px-2 py-0.5 rounded text-[8px]">${displayStatus}</span>
+                            `}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTasksPool() {
+      const tbody = document.getElementById('tasks-pool-body');
+      if (!tbody) return;
+
+      if (tasksPoolData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-[#6B7280] italic">No unassigned tasks in pool. Click "+ Add Task" to create one.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = tasksPoolData.map(item => {
+        const isDone = item.status === 'Done';
+
+        return `
+          <tr oncontextmenu="showContextMenu(event, { type: 'POOL_TASK', poolTaskId: '${item.id}' })" class="hover:bg-slate-100/80 cursor-pointer ${isDone ? 'bg-slate-100/60 text-[#6B7280]' : ''}">
+            <td class="py-2.5 px-2">
+              <input
+                type="checkbox"
+                ${isDone ? 'checked' : ''}
+                onclick="togglePoolItemDone('${item.id}')"
+                class="w-4 h-4 text-[#1E5641] rounded border-slate-300 focus:ring-[#1E5641] cursor-pointer"
+              />
+            </td>
+            <td class="py-2.5 px-2 font-semibold ${isDone ? 'line-through text-[#6B7280]' : 'text-[#1A1A1A]'} text-xs">
+              ${item.name}
+            </td>
+            <td class="py-2.5 px-2 text-[#6B7280] text-xs">
+              ${item.details}
+            </td>
+            <td class="py-2.5 px-2 text-[#6B7280] font-mono text-xs">
+              ${item.date}
+            </td>
+            <td class="py-2.5 px-2">
+              <span class="badge-sage px-1.5 py-0.5 rounded text-[9px]">${item.pic}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function togglePoolItemDone(id) {
+      tasksPoolData = tasksPoolData.map(t => t.id === id ? { ...t, status: t.status === 'Done' ? 'TODO' : 'Done' } : t);
+      renderTasksPool();
+      showToast('Updated task status in pool!');
+    }
+
+    function toggleTaskStatus(memberId, taskId) {
+      const member = memberTasksData.find(m => m.memberId === memberId);
+      if (member) {
+        member.tasks = member.tasks.map(t => t.id === taskId ? { ...t, status: t.status === 'Done' ? 'IN_PROGRESS' : 'Done' } : t);
+        renderMemberTasks();
+        showToast('Task status updated! Checked tasks auto-sorted to bottom.');
+      }
+    }
+
+    function toggleGlobalTaskCollapse() {
+      isGlobalTasksCollapsed = !isGlobalTasksCollapsed;
+      document.getElementById('collapse-toggle-icon').innerText = isGlobalTasksCollapsed ? '▲ Expand All' : '▼ Toggle All';
+      renderMemberTasks();
+    }
+
+    function submitAddMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('input-member-name').value.trim();
+      const email = document.getElementById('input-member-email').value.trim();
+
+      memberTasksData.push({
+        memberId: `mem_${Date.now()}`,
+        memberName: name,
+        gmail: email,
+        tasks: []
+      });
+
+      closeModal('modal-add-member');
+      document.getElementById('input-member-name').value = '';
+      document.getElementById('input-member-email').value = '';
+      renderMemberTasks();
+      showToast(`Added team member ${name} (${email})!`);
+    }
+
+    function handleWorkspaceChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('ws-chat-input');
+      const query = input.value.trim();
+      if (!query) return;
+
+      const container = document.getElementById('ws-chat-messages');
+      container.innerHTML += `
+        <div class="flex flex-col items-end">
+          <div class="p-3 bg-[#1E5641] text-white rounded-xl text-xs max-w-xl font-sans">${query}</div>
+        </div>
+      `;
+      input.value = '';
+      container.scrollTop = container.scrollHeight;
+
+      setTimeout(() => {
+        const lower = query.toLowerCase();
+        const matchesInternal = 
+          lower.includes('pin') || 
+          lower.includes('project') || 
+          lower.includes('task') || 
+          lower.includes('architecture') || 
+          lower.includes('security') ||
+          lower.includes('meeting') ||
+          lower.includes('alex');
+
+        if (matchesInternal && currentActiveProject) {
+          let ans = `Based on internal project records for **${currentActiveProject.title}**:\n`;
+          if (lower.includes('pin')) ans += `• 7-character project PIN is **${currentActiveProject.pinCode}**.`;
+          else if (lower.includes('task') && memberTasksData.length > 0) ans += `• Active tasks: ${memberTasksData[0].tasks.map(t => t.name).join(', ')}`;
+          else ans += `• Workspace owner: ${currentActiveProject.ownerName}`;
+
+          container.innerHTML += `
+            <div class="flex flex-col items-start">
+              <div class="p-3 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#1A1A1A] max-w-xl">
+                <div>${ans}</div>
+                <div class="mt-2 pt-1 border-t text-[9px] text-[#1E5641] font-bold">✓ Grounded strictly in internal project files</div>
+              </div>
+            </div>
+          `;
+        } else {
+          container.innerHTML += `
+            <div class="flex flex-col items-start">
+              <div class="p-3.5 bg-[#FCEBD9] border border-[#F9D4B0] rounded-xl text-xs text-[#8F4D0E] max-w-xl">
+                <div class="font-bold mb-1">Context Missing in Internal Files</div>
+                <div>"I couldn't find this information in your project files. Would you like me to search the web via Google Search?"</div>
+                <div class="mt-3 pt-2 border-t border-[#F9D4B0] flex space-x-2">
+                  <button onclick="executeFallbackWebSearch('${query}')" class="px-3.5 py-1.5 btn-forest text-xs font-bold rounded-lg">Yes, Search Web</button>
+                  <button onclick="showToast('Declined external web search.')" class="px-3.5 py-1.5 bg-white text-[#6B7280] border border-slate-300 text-xs font-bold rounded-lg">No, Keep Internal</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        container.scrollTop = container.scrollHeight;
+      }, 600);
+    }
+
+    function executeFallbackWebSearch(q) {
+      const container = document.getElementById('ws-chat-messages');
+      container.innerHTML += `
+        <div class="flex flex-col items-start">
+          <div class="p-3 bg-white border border-blue-200 rounded-xl text-xs text-[#1A1A1A] max-w-xl">
+            <div>Grounded via Google Search API for "${q}":\n\nLatest external technical documentation indicates that Web Application RAG architectures benefit from hybrid dense vector retrieval combined with reciprocal rank fusion (RRF) reranking.</div>
+            <div class="mt-2 pt-1 border-t text-[9px] text-blue-700 font-bold">🌐 Grounded via Google Search API Fallback</div>
+          </div>
+        </div>
+      `;
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // INITIAL BOOTSTRAP
+    window.onload = function() {
+      currentUser = null; 
+      renderAuthHeader();
+      renderDashboardGrid();
+    };
+  </script>
+</body>
+</html>
